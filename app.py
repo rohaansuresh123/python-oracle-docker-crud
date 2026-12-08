@@ -44,49 +44,37 @@ def create_table(connection):
                 raise
 
 
-def create_employee(connection):
+
+
+def create_employee(connection, employee_id, employee_name, department, salary):
     with connection.cursor() as cursor:
         cursor.execute("""
-            MERGE INTO PYTHON_DOCKER_EMPLOYEES target
-            USING (
-                SELECT :employee_id AS employee_id,
-                       :employee_name AS employee_name,
-                       :department AS department,
-                       :salary AS salary
-                FROM dual
-            ) source
-            ON (target.EMPLOYEE_ID = source.employee_id)
-            WHEN NOT MATCHED THEN
-                INSERT (
-                    EMPLOYEE_ID,
-                    EMPLOYEE_NAME,
-                    DEPARTMENT,
-                    SALARY
-                )
-                VALUES (
-                    source.employee_id,
-                    source.employee_name,
-                    source.department,
-                    source.salary
-                )
+            INSERT INTO PYTHON_DOCKER_EMPLOYEES (
+                EMPLOYEE_ID,
+                EMPLOYEE_NAME,
+                DEPARTMENT,
+                SALARY
+            )
+            VALUES (
+                :employee_id,
+                :employee_name,
+                :department,
+                :salary
+            )
         """, {
-            "employee_id": 1001,
-            "employee_name": "Arun Kumar",
-            "department": "Engineering",
-            "salary": 45000,
+            "employee_id": employee_id,
+            "employee_name": employee_name,
+            "department": department,
+            "salary": salary,
         })
 
-        connection.commit()
-        logger.info("CREATE operation completed.")
+        logger.info("CREATE prepared for Employee ID: %s", employee_id)
 
 
 def read_employees(connection):
     with connection.cursor() as cursor:
         cursor.execute("""
-            SELECT EMPLOYEE_ID,
-                   EMPLOYEE_NAME,
-                   DEPARTMENT,
-                   SALARY
+            SELECT EMPLOYEE_ID, EMPLOYEE_NAME, DEPARTMENT, SALARY
             FROM PYTHON_DOCKER_EMPLOYEES
             ORDER BY EMPLOYEE_ID
         """)
@@ -98,10 +86,10 @@ def read_employees(connection):
         for row in rows:
             print(row)
 
-        logger.info("READ operation completed. Rows: %s", len(rows))
+        logger.info("READ completed. Rows: %s", len(rows))
 
 
-def update_employee(connection):
+def update_employee(connection, employee_id, department, salary):
     with connection.cursor() as cursor:
         cursor.execute("""
             UPDATE PYTHON_DOCKER_EMPLOYEES
@@ -109,24 +97,34 @@ def update_employee(connection):
                 SALARY = :salary
             WHERE EMPLOYEE_ID = :employee_id
         """, {
-            "department": "Platform Engineering",
-            "salary": 55000,
-            "employee_id": 1001,
+            "department": department,
+            "salary": salary,
+            "employee_id": employee_id,
         })
 
         connection.commit()
-        logger.info("UPDATE operation completed. Rows: %s", cursor.rowcount)
+        logger.info(
+            "UPDATE completed for Employee ID: %s. Rows: %s",
+            employee_id,
+            cursor.rowcount
+        )
 
 
-def delete_employee(connection):
+def delete_employee(connection, employee_id):
     with connection.cursor() as cursor:
         cursor.execute("""
             DELETE FROM PYTHON_DOCKER_EMPLOYEES
             WHERE EMPLOYEE_ID = :employee_id
-        """, {"employee_id": 1001})
+        """, {"employee_id": employee_id})
 
         connection.commit()
-        logger.info("DELETE operation completed. Rows: %s", cursor.rowcount)
+        logger.info(
+            "DELETE completed for Employee ID: %s. Rows: %s",
+            employee_id,
+            cursor.rowcount
+        )
+
+
 
 
 def create_student(connection):
@@ -222,12 +220,44 @@ def main():
         logger.info("========== EMPLOYEE CRUD ==========")
 
         create_table(connection)
-        create_employee(connection)
+
+        # CREATE TWO EMPLOYEES
+        create_employee(
+            connection, 1001, "Arun Kumar", "Engineering", 45000
+        )
+
+        create_employee(
+            connection, 1002, "Arun", "Engineering Tech", 450002
+        )
+
+        connection.commit()
+        logger.info("Both employee records committed successfully.")
+
+        # READ ALL EMPLOYEES
         read_employees(connection)
-        update_employee(connection)
+
+        # UPDATE EMPLOYEE 1001
+        update_employee(
+            connection, 1001, "Platform Engineering", 55000
+        )
+
+        # UPDATE EMPLOYEE 1002
+        update_employee(
+            connection, 1002, "Technology", 60000
+        )
+
+        # READ UPDATED EMPLOYEES
         read_employees(connection)
-        delete_employee(connection)
+
+        # DELETE EMPLOYEE 1001
+        delete_employee(connection, 1001)
+
+        # DELETE EMPLOYEE 1002
+        delete_employee(connection, 1002)
+
+        # FINAL READ
         read_employees(connection)
+
 
         # STUDENT CRUD
         logger.info("========== STUDENT CRUD ==========")

@@ -193,54 +193,102 @@ The application container is removed automatically after execution because `--rm
 
 ### Employee CRUD
 
-The application uses the following Oracle table:
+The application creates and manages the following Oracle table:
 
 `PYTHON_DOCKER_EMPLOYEES`
 
 | Column | Data type |
 |---|---|
-| EMPLOYEE_ID | NUMBER |
-| EMPLOYEE_NAME | VARCHAR2(100) |
+| EMPLOYEE_ID | NUMBER PRIMARY KEY |
+| EMPLOYEE_NAME | VARCHAR2(100) NOT NULL |
 | DEPARTMENT | VARCHAR2(100) |
 | SALARY | NUMBER(12,2) |
 
-The application demonstrates:
+The application demonstrates all four CRUD operations using two employee records.
 
-- **Create:** Inserts an employee using a MERGE statement.
-- **Read:** Retrieves employee records.
-- **Update:** Modifies the employee's department and salary.
-- **Delete:** Removes the demonstration employee record.
+**CREATE**
 
-The MERGE operation makes repeated execution safe from duplicate employee IDs.
+Two employee records are inserted using parameterized SQL INSERT statements and bind variables.
+
+| Employee ID | Employee Name | Department | Salary |
+|---|---|---|---:|
+| 1001 | Arun Kumar | Engineering | 45000 |
+| 1002 | Arun | Engineering Tech | 450002 |
+
+Both INSERT operations are committed together after successful execution.
+
+**READ**
+
+Retrieves all employee records ordered by `EMPLOYEE_ID` and displays them.
+
+**UPDATE**
+
+Updates the department and salary independently for each employee:
+
+- Employee 1001: Platform Engineering, 55000
+- Employee 1002: Technology, 60000
+
+**DELETE**
+
+Deletes both demonstration records independently using their employee IDs.
+
+A final READ verifies that no employee records remain.
 
 ### Additional Student CRUD
 
-The application also demonstrates CRUD against the existing `STUDENTS` table.
+The application also demonstrates CRUD operations against the existing Oracle `STUDENTS` table.
 
 | Column | Data type |
 |---|---|
 | ID | NUMBER |
 | NAME | VARCHAR2(100) |
 
-The existing student record is preserved. The application uses a separate demonstration ID for its additional CRUD workflow.
+The application uses the following demonstration record:
+
+- Student ID: `1002`
+- Initial name: `Arun Kumar`
+- Updated name: `Arun Kumar Updated`
+
+The Student CREATE operation uses a parameterized MERGE statement to insert the demonstration record only when that ID does not already exist.
+
+The application then reads, updates, and deletes the demonstration record.
+
+The original student record `(1, 'Rohaan')` is preserved throughout the demonstration.
 
 ## 12. Database Verification
 
-Connect to Oracle through SQL Developer or SQL*Plus using the PRACTICE schema.
+Connect to Oracle through SQL Developer or SQL*Plus using the `PRACTICE` schema.
 
 Execute:
 
 ```sql
-SELECT * FROM PYTHON_DOCKER_EMPLOYEES;
+SELECT EMPLOYEE_ID, EMPLOYEE_NAME, DEPARTMENT, SALARY
+FROM PYTHON_DOCKER_EMPLOYEES
+ORDER BY EMPLOYEE_ID;
 
-SELECT * FROM STUDENTS;
+SELECT ID, NAME
+FROM STUDENTS
+ORDER BY ID;
 ```
 
-After the demonstration completes:
+### Expected final database state
 
-- The demonstration employee record is deleted.
-- The demonstration student record is deleted.
-- The original student record remains intact.
+After successful application execution:
+
+| Table | Expected records |
+|---|---|
+| PYTHON_DOCKER_EMPLOYEES | 0 |
+| STUDENTS | 1 |
+
+The employee demonstration records (1001 and 1002) are deleted.
+
+The student demonstration record (1002) is deleted, while the original student record remains:
+
+```text
+(1, 'Rohaan')
+```
+
+The final database state was independently verified using SQL*Plus.
 
 ## 13. Security and Best Practices
 
